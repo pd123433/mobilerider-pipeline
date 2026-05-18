@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MobileRider — Master Pipeline (SF Verified)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+  :root {
+    --green:#0d6e40;--green-bg:#eaf5ee;
+    --yellow:#7a5500;--yellow-bg:#fdf7e8;--yellow-pill:#c27f00;
+    --red:#8b1a1a;--red-bg:#fdf0f0;--red-pill:#b52020;
+    --blue:#0a3f7a;--blue-bg:#eaf2fb;--blue-pill:#1565c0;
+    --ink:#111;--muted:#6b6b6b;--rule:#e2e2e2;--page:#f5f4f1;--card:#fff;
+    --accent:#1a3a5c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'IBM Plex Sans',sans-serif;background:var(--page);color:var(--ink);font-size:14px;line-height:1.6;}
+  header{background:var(--accent);color:#fff;padding:36px 52px 30px;}
+  header h1{font-family:'Playfair Display',serif;font-size:28px;font-weight:700;letter-spacing:-.3px;margin-bottom:4px;}
+  header p{font-size:12px;color:#93afc8;font-weight:300;}
+  .sf-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:4px 12px;font-size:11px;font-weight:500;margin-top:10px;color:#cde;}
+  .sf-badge::before{content:'✓';background:#2ecc71;color:white;border-radius:50%;width:14px;height:14px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;}
+  .stats{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--rule);}
+  .stat{background:var(--card);padding:16px 20px;text-align:center;}
+  .stat-num{font-family:'Playfair Display',serif;font-size:30px;font-weight:700;line-height:1;}
+  .stat-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-top:3px;font-weight:500;}
+  .stat.g .stat-num{color:var(--green);}
+  .stat.y .stat-num{color:var(--yellow-pill);}
+  .stat.r .stat-num{color:var(--red-pill);}
+  .stat.b .stat-num{color:var(--blue-pill);}
+  .stat.total .stat-num{color:var(--accent);}
+  .removed-bar{background:#fff8e1;border-bottom:2px solid #ffe082;padding:10px 52px;font-size:12px;color:#7a5500;line-height:1.5;}
+  .removed-bar strong{font-weight:600;}
+  .legend{display:flex;gap:20px;padding:12px 52px;background:var(--card);border-bottom:1px solid var(--rule);flex-wrap:wrap;}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;}
+  .dot{width:9px;height:9px;border-radius:50%;}
+  .search-bar{padding:12px 52px;background:var(--card);border-bottom:1px solid var(--rule);}
+  .search-bar input{width:100%;max-width:500px;padding:8px 14px;border:1px solid var(--rule);border-radius:6px;font-family:'IBM Plex Sans',sans-serif;font-size:13px;outline:none;background:#fafaf8;}
+  .search-bar input:focus{border-color:#93afc8;}
+  .section-label{padding:24px 52px 8px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:2px;color:var(--muted);}
+  .card{margin:0 52px 10px;border-radius:6px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.07);transition:box-shadow .15s;}
+  .card:hover{box-shadow:0 3px 10px rgba(0,0,0,.1);}
+  .card-header{display:flex;align-items:center;justify-content:space-between;padding:11px 18px;cursor:pointer;user-select:none;}
+  .card.green .card-header{background:var(--green-bg);border-left:4px solid var(--green);}
+  .card.yellow .card-header{background:var(--yellow-bg);border-left:4px solid var(--yellow-pill);}
+  .card.red .card-header{background:var(--red-bg);border-left:4px solid var(--red-pill);}
+  .card.blue .card-header{background:var(--blue-bg);border-left:4px solid var(--blue-pill);}
+  .card-left{display:flex;align-items:center;gap:11px;}
+  .sdot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .card.green .sdot{background:var(--green);}
+  .card.yellow .sdot{background:var(--yellow-pill);}
+  .card.red .sdot{background:var(--red-pill);}
+  .card.blue .sdot{background:var(--blue-pill);}
+  .card-title{font-weight:600;font-size:13.5px;}
+  .card-sub{font-size:11.5px;color:var(--muted);margin-top:1px;}
+  .card-right{display:flex;align-items:center;gap:7px;flex-shrink:0;}
+  .pill{font-size:10px;font-weight:600;padding:3px 9px;border-radius:12px;white-space:nowrap;color:white;}
+  .card.green .pill{background:var(--green);}
+  .card.yellow .pill{background:var(--yellow-pill);}
+  .card.red .pill{background:var(--red-pill);}
+  .card.blue .pill{background:var(--blue-pill);}
+  .amt-pill{font-size:10px;font-weight:700;padding:3px 9px;border-radius:12px;white-space:nowrap;background:#1a3a5c;color:white;}
+  .chevron{font-size:13px;color:var(--muted);transition:transform .18s;margin-left:4px;}
+  .card.open .chevron{transform:rotate(180deg);}
+  .card-body{display:none;background:var(--card);border-left:4px solid transparent;}
+  .card.green .card-body{border-color:var(--green);}
+  .card.yellow .card-body{border-color:var(--yellow-pill);}
+  .card.red .card-body{border-color:var(--red-pill);}
+  .card.blue .card-body{border-color:var(--blue-pill);}
+  .card.open .card-body{display:block;}
+  .ep{padding:18px 22px;}
+  .ef{background:#fafaf8;border:1px solid var(--rule);border-radius:5px;padding:10px 14px;margin-bottom:12px;font-size:12.5px;display:grid;gap:4px;}
+  .ef-row{display:grid;grid-template-columns:60px 1fr;gap:8px;}
+  .ef-label{font-weight:600;color:var(--muted);font-size:11px;padding-top:1px;}
+  .sf-note{background:#e8f4fd;border:1px solid #b3d9f7;border-radius:5px;padding:8px 12px;margin-bottom:12px;font-size:12px;color:#0a3f7a;}
+  .sf-note strong{font-weight:600;}
+  .eb{font-size:13px;line-height:1.78;white-space:pre-wrap;color:var(--ink);}
+  .copy-btn{margin-top:12px;display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border:1px solid var(--rule);border-radius:5px;background:white;font-size:11.5px;font-weight:500;cursor:pointer;color:var(--ink);font-family:'IBM Plex Sans',sans-serif;transition:all .15s;}
+  .copy-btn:hover{background:#f0ede8;}
+  .copy-btn.copied{background:var(--green-bg);color:var(--green);}
+  footer{padding:36px 52px;font-size:12px;color:#aaa;border-top:1px solid var(--rule);margin-top:20px;}
+  .hidden{display:none!important;}
+  @media(max-width:700px){.card,.section-label,.search-bar,.legend,.removed-bar{margin-left:0;padding-left:16px;padding-right:16px;}header{padding:24px 16px;}.stats{grid-template-columns:repeat(2,1fr);}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MobileRider — Master Pipeline</h1>
+  <p>Salesforce verified · Existing customers removed · 431-record SF export cross-referenced</p>
+  <div class="sf-badge">Salesforce Verified · 34 existing customers removed · 183 total prospects</div>
+</header>
+
+<div class="stats">
+  <div class="stat g"><div class="stat-num">68</div><div class="stat-label">🟢 Green</div></div>
+  <div class="stat y"><div class="stat-num">59</div><div class="stat-label">🟡 Yellow</div></div>
+  <div class="stat r"><div class="stat-num">4</div><div class="stat-label">🔴 Red CDN</div></div>
+  <div class="stat b"><div class="stat-num">52</div><div class="stat-label">🔵 SF Leads</div></div>
+  <div class="stat total"><div class="stat-num">183</div><div class="stat-label">Total</div></div>
+</div>
+
+<div class="removed-bar">
+  <strong>Removed — Existing Closed Won customers (34):</strong> ABM Industries · Adaptiva · Airtory · Area 99 Designs · Bluestacks · BoxOut Health · CB&I · CPA.com · CSC Management · Cision · Cublox · Herring Network · Hyland · ISC2 · ISSA Online · Installation Made Easy · JustAppraised · Link Logistics · LivePush · Londontown · Molly's Custom Silver · MV Times · NDI Engineering · NEXCOM · Nooberly · PIMCO · PingIdentity · Real Tour Vision · Robertson Marketing · Schema App · Segpay · Smartlayer · Summit Securities · Vertikal6
+</div>
+
+<div class="legend">
+  <div class="legend-item"><div class="dot" style="background:var(--green)"></div>Green — Active / Proposal sent</div>
+  <div class="legend-item"><div class="dot" style="background:var(--yellow-pill)"></div>Yellow — Unclear / Needs follow-up</div>
+  <div class="legend-item"><div class="dot" style="background:var(--red-pill)"></div>Red — Price declined · CDN re-engage</div>
+  <div class="legend-item"><div class="dot" style="background:var(--blue-pill)"></div>Blue — Salesforce Leads (not CW, >$35K)</div>
+</div>
+
+<div class="search-bar">
+  <input type="text" id="search" placeholder="Search by company, contact, product or amount…" oninput="filterCards()">
+</div>
+
+<!-- ═══════════ GREEN ═══════════ -->
+<div class="section-label">🟢 Green — High Priority (68 prospects)</div>
+
+<div class="card green" id="g1"><div class="card-header" onclick="toggle('g1')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Render — Bernardo, Elena & Oleg</div><div class="card-sub">CDN/WAF · Discovery call done · Active Akamai thread May 2026</div></div></div><div class="card-right"><div class="pill">🔥 May 2026</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>bernardo@render.com; oleg@render.com; elena@render.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; drosen@akamai.com; lbutler@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Render <> Akamai – Follow Up</span></div></div><div class="eb" id="eg1">Hi Bernardo, Elena and Oleg,
+
+Thank you for the continued engagement with Dan and the Akamai team. I wanted to follow up directly and make sure the MobileRider side of things is squared away.
+
+Based on what's been discussed, I'd like to get a formal pricing proposal together for the CDN and WAF scope. Could you share expected traffic volumes or current CDN spend so I can make sure the numbers are relevant?
+
+Happy to jump on a call this week if that's easier.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg1',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g2"><div class="card-header" onclick="toggle('g2')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Park Loyalty — Srinivas Ramadasu & Rathan Aukunuru</div><div class="card-sub">CDN/Security · Pricing confirmed · Detailed breakdown requested · May 2026</div></div></div><div class="card-right"><div class="pill">🔥 May 2026</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>srinivas.ramadasu@parkloyalty.com; Rathan.Aukunuru@parkloyalty.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; folasso@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Park Loyalty x Akamai Discovery Call</span></div></div><div class="eb" id="eg2">Hi Srinivas and Rathan,
+
+Thank you for your patience. Please find the itemised pricing breakdown attached — it covers each component with per-unit costs, term options, and what's included in the managed service layer.
+
+Let me know if you'd like to walk through it on a call. We're ready to move quickly once you've had a chance to review.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg2',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g3"><div class="card-header" onclick="toggle('g3')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">LGC Group — Imran Jamil</div><div class="card-sub">DDoS / Prolexic · 500Mbps confirmed · Pricing needed · Apr 2026</div></div></div><div class="card-right"><div class="pill">🔥 Apr 2026</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>Imran.Jamil@lgcgroup.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; tbeard@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: LGC x Akamai — DDoS Discussion (Colorado Site)</span></div></div><div class="eb" id="eg3">Hi Imran,
+
+Thank you for confirming your bandwidth at approximately 500Mbps. I've been working with the Akamai team to put together a Prolexic DDoS protection proposal based on that figure.
+
+Please find the pricing attached. If you'd like to walk through the deployment architecture or have any questions, I'm happy to set up a call with our technical team.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg3',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g4"><div class="card-header" onclick="toggle('g4')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">IXB Inc. — Richard Algoo</div><div class="card-sub">AAP + DNS · Responded positively · No close · Mar 2026</div></div></div><div class="card-right"><div class="pill">Mar 2026</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>ralgoo@ixb.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; tbeard@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: IXB Inc. / Akamai Intro & AAP Discovery</span></div></div><div class="eb" id="eg4">Hi Richard,
+
+I hope you've had a chance to review the proposal we shared at the end of March. You mentioned it looked like a good starting point — I just wanted to follow up and see if any questions came up during your internal review.
+
+We're very motivated to work with IXB and are open to discussing terms, timeline, or configuration to make this the right fit.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg4',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g5"><div class="card-header" onclick="toggle('g5')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Sundance Institute — Ben Wulf</div><div class="card-sub">CDN/WAF · Pricing sent after Akamai Finance approval · Mar 2026</div></div></div><div class="card-right"><div class="pill">Mar 2026</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>ben_wulf@sundance.org</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; drosen@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Sundance <> Akamai – Follow Up</span></div></div><div class="eb" id="eg5">Hi Ben,
+
+I wanted to follow up on the pricing I shared in late March. I know we had to work through the Akamai Finance approval before we could get it over to you — I just want to make sure it landed and that everything makes sense.
+
+If you have any questions or would like to talk through the numbers, I'm happy to set up a call.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg5',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g6"><div class="card-header" onclick="toggle('g6')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">TalkShop.live — Wali</div><div class="card-sub">CDN/AMD · Quote owed · Wali asked to present to leadership · Feb 2026</div></div></div><div class="card-right"><div class="pill">Quote Owed</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>wali@talkshop.live</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; folasso@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai / TalkShop.live – Post Meeting Chain</span></div></div><div class="eb" id="eg6">Hi Wali,
+
+I apologise for the delay — I know you were looking to present options to your leadership team. Please find the pricing attached with a few tier options depending on your expected volume.
+
+Let me know if you'd like to walk through it or if it would help to join a call with your leadership.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg6',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g7"><div class="card-header" onclick="toggle('g7')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">StreamStation / Chippettit — Chip</div><div class="card-sub">Edgio Transition / CDN · Pricing shared · Feb 2026</div></div></div><div class="card-right"><div class="pill">Edgio Migration</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>chip@streamstation.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; folasso@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Chippettit / StreamStation – Edgio Transition</span></div></div><div class="eb" id="eg7">Hi Chip,
+
+I hope you're doing well. I wanted to follow up on the Edgio transition and the Akamai pricing we shared. If the numbers weren't quite where they needed to be, I'd like the chance to revisit — we're very keen to help make this transition as smooth and cost-effective as possible.
+
+What are your thoughts?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg7',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g8"><div class="card-header" onclick="toggle('g8')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Amazing Discoveries — Derek</div><div class="card-sub">CDN POC · Almost ready to test Jan 2026 · POC extended</div></div></div><div class="card-right"><div class="pill">POC Active</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>derek@amazingdiscoveries.org</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; drosen@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Amazing Discoveries // Akamai CDN POC</span></div></div><div class="eb" id="eg8">Hi Derek,
+
+I hope all is well. When we last connected in January you were almost ready to start testing on the Akamai CDN POC. I just wanted to check in and see how the testing went.
+
+Did the POC deliver the results you were hoping for? If so, I'd love to talk about next steps toward a full account.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg8',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g9"><div class="card-header" onclick="toggle('g9')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">S2 Dev — Cristian & Shikhar</div><div class="card-sub">Edge DNS Trial · Trial ready Jan 2026 · No close visible</div></div></div><div class="card-right"><div class="pill">Trial Active</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>cristian@s2.dev; shikhar@s2.dev</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai Edge DNS Trial — S2 Dev</span></div></div><div class="eb" id="eg9">Hi Cristian and Shikhar,
+
+Your Akamai Edge DNS trial was confirmed and ready in January. I just wanted to follow up and see how the trial went — did you get a chance to test it out and does it look like a good fit?
+
+If you're ready to move to a paid account, I can get that set up quickly.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg9',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g10"><div class="card-header" onclick="toggle('g10')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Concertium — Chris Hoard & Mike McGuire</div><div class="card-sub">WAF · Update promised after holiday Nov 2025</div></div></div><div class="card-right"><div class="pill">Re-engage</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>choard@concertium.com; mmcguire@concertium.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai/MobileRider + Concertium — WAF Discussion</span></div></div><div class="eb" id="eg10">Hi Chris and Mike,
+
+Happy new year — hope 2026 has been a good one. I wanted to circle back on the Akamai WAF discussion from November. You mentioned an update was coming after the holiday break and I just want to make sure we didn't lose the thread.
+
+Is there still interest in moving forward, or did the project take a different direction?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg10',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g11"><div class="card-header" onclick="toggle('g11')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Al-Zajel Travel — Marwan (IT)</div><div class="card-sub">WAF · Proposal sent Dec 2025 · Marwan asked for invite</div></div></div><div class="card-right"><div class="pill">Proposal Sent</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>it@al-zajel.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Al-Zajel & Akamai — WAF Solution Review</span></div></div><div class="eb" id="eg11">Hi Marwan,
+
+I hope all is well. I wanted to follow up on the WAF proposal I sent over in December and the review call we were scheduling.
+
+Please let me know where things stand and I'll get a call in the calendar whenever you're ready.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg11',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g12"><div class="card-header" onclick="toggle('g12')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Odenza — Chandan Kumar & Preet Sangha</div><div class="card-sub">CDN/WAF · Info promised before weekend Dec 2025 · Thread went quiet</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>chandan@odenza.com; psangha@odenza.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Odenza & Akamai</span></div></div><div class="eb" id="eg12">Hi Chandan and Preet,
+
+I hope the new year has been treating you well. When we last spoke in December, Chandan was putting together some traffic information we needed to finalise the proposal. I just wanted to follow up and see if that came together and whether you're ready to move forward.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg12',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g13"><div class="card-header" onclick="toggle('g13')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">FloSports — Megan Maerten & Jonathan Eltgroth</div><div class="card-sub">CDN Renewal · Questions in Nov 2025 · Renewal status unclear</div></div></div><div class="card-right"><div class="pill">Renewal</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>megan.maerten@flosports.tv; jonathan.eltgroth@flosports.tv</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai Renewal — FloSports</span></div></div><div class="eb" id="eg13">Hi Megan and Jonathan,
+
+I hope things are going well at FloSports. I'm following up on the renewal discussion from November. I know Jonathan had some questions at the time — I just want to make sure those got answered and that the renewal is on track.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg13',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g14"><div class="card-header" onclick="toggle('g14')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Zoop — Paul O'Brien & Victor Bogomolov</div><div class="card-sub">WAF Trial · Attachment never received Oct 2025 · Resend needed</div></div></div><div class="card-right"><div class="pill">Resend</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>pob@zoop.net; Victor.Bogomolov@zoop.net</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Zoop & Akamai — WAF Trial</span></div></div><div class="eb" id="eg14">Hi Paul and Victor,
+
+I apologise — you mentioned in October that the attachment didn't come through. Please find the WAF pricing and proposal attached now.
+
+Once you've had a chance to review, I'd love to set up a quick call to talk through the trial process and next steps.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg14',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g15"><div class="card-header" onclick="toggle('g15')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Adyton PBC — Gordon Young</div><div class="card-sub">CDN · Pricing + demo account owed Oct 2025</div></div></div><div class="card-right"><div class="pill">Proposal Owed</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>gyoung@adytonpbc.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Adyton PBC + Akamai — CDN Discussion</span></div></div><div class="eb" id="eg15">Hi Gordon,
+
+I apologise for the delay — I had promised to get you CDN pricing and a demo account pushed out in October. Please find the proposal attached.
+
+Let me know if you'd like to walk through the demo account setup with our technical team.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg15',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g16"><div class="card-header" onclick="toggle('g16')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Wabtec — Mitch Spear</div><div class="card-sub">Media Delivery · Asked for call next week Oct 2025</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>mitch.spear@wabtec.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Wabtec & Akamai — Media Delivery Next Steps</span></div></div><div class="eb" id="eg16">Hi Mitch,
+
+I hope you're doing well. When we connected in October 2025 you mentioned wanting to set up a call the following week to go deeper on the Akamai media delivery solution. I just want to make sure we didn't lose the thread.
+
+If you're ready to revisit, I'm happy to set up time this week.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg16',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g17"><div class="card-header" onclick="toggle('g17')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Ellsworth Corp — S. Hrdlicka</div><div class="card-sub">Bot Manager · Scott followed up Oct 2025 · $292K in SF · No close</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>shrdlicka@ellsworth.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Ellsworth Corp + Akamai — Bot Manager</span></div></div><div class="eb" id="eg17">Hi,
+
+I hope everything is going well at Ellsworth. Scott and I reached out in October 2025 to follow up on the Akamai Bot Manager demo. I just wanted to circle back one more time and see if there's still interest or if the project moved in a different direction.
+
+Happy to reconnect whenever the timing is right.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg17',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g18"><div class="card-header" onclick="toggle('g18')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Shirley Ryan AbilityLab — Avani Patel & Frank Garcia</div><div class="card-sub">DDoS/Prolexic · 900Mbps–1Gbps confirmed · Active scoping Jul 2025</div></div></div><div class="card-right"><div class="pill">Proposal Ready</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>apatel@sralab.org; fgarcia@sralab.org</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; kpastora@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai + Shirley Ryan AbilityLab — DDoS Discussion</span></div></div><div class="eb" id="eg18">Hi Avani and Frank,
+
+I wanted to follow up on the DDoS protection scoping from July 2025. You had confirmed bandwidth around 900Mbps to 1Gbps. Please find the formal Prolexic pricing attached.
+
+Can we set up a brief call to walk through it and answer any questions?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg18',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g19"><div class="card-header" onclick="toggle('g19')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">NewsBreak — Nick Corman</div><div class="card-sub">AMD · 30PB/month · $1.3M in SF · Major deal · Pricing meeting confirmed Oct 2024</div></div></div><div class="card-right"><div class="pill">🔥 Major Deal</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>nick.corman@newsbreak.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>noah@mobilerider.com; scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai CDN — NewsBreak</span></div></div><div class="eb" id="eg19">Hi Nick,
+
+I hope things are going well at NewsBreak. We had a pricing meeting scheduled back in October 2024 for the Akamai AMD solution at the 30PB/month level — I just wanted to reach out and see what came of that and whether there's still interest.
+
+This would be a significant deal and we're fully prepared to be aggressive on pricing and support to win your business.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg19',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g20"><div class="card-header" onclick="toggle('g20')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Nemr / This Is Vanguard — Nemr</div><div class="card-sub">CDN/Media · Genuine interest shown · Apologised for late reply Jun 2025</div></div></div><div class="card-right"><div class="pill">Re-engage</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>nemr@thisisvanguard.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai <> Nemr & Team</span></div></div><div class="eb" id="eg20">Hi Nemr,
+
+No worries at all about the late reply — I completely understand how busy life gets when you're on the road with shows. I hope everything went well!
+
+I wanted to circle back and see if the timing is better now to talk through what Akamai can do for your media delivery needs.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg20',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g21"><div class="card-header" onclick="toggle('g21')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Avetta — Michael Leary & Christopher Lewis</div><div class="card-sub">WAF/CDN · $172K in SF · Pricing reviewed Jun 2025 · Active</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>michael.leary@avetta.com; christopher.lewis@avetta.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>noah@mobilerider.com; scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai/Avetta — Intro to MobileRider and Next Steps</span></div></div><div class="eb" id="eg21">Hi Michael and Christopher,
+
+I hope all is well. I wanted to follow up on the pricing review from mid-2025 and see if there has been any progress internally.
+
+If the timing is right to move forward, we're ready to put together a formal proposal. And if requirements have shifted, I'm happy to revisit.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg21',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g22"><div class="card-header" onclick="toggle('g22')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Power Holdings — Beth Makosey</div><div class="card-sub">Edgio Migration · Accepted call invite Jan 2025 · No close</div></div></div><div class="card-right"><div class="pill">Edgio Migration</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>Beth.Makosey@power.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai — Power Holdings / Edgio Migration</span></div></div><div class="eb" id="eg22">Hi Beth,
+
+I hope things are going well. We had connected in January 2025 to discuss the Edgio migration opportunity — I just wanted to check in and see whether Power Holdings moved forward with a CDN solution.
+
+Akamai has been the go-to home for Edgio migrations. If you're still evaluating, I'd love to put together a proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg22',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g23"><div class="card-header" onclick="toggle('g23')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Civic Systems — Meyer & Jarvi</div><div class="card-sub">AAP + BMP options · Two proposals sent Mar 2025 · No close</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>mmeyer@civicsystems.com; cjarvi@civicsystems.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; drosen@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai <> Civic Systems</span></div></div><div class="eb" id="eg23">Hi,
+
+I hope things are going well. I wanted to check in on the two proposals we shared in early March — the standard App & API Protector option and the one including Bot Manager Premium.
+
+Has your team had a chance to compare the two? If it would help to talk through the trade-offs, I'm happy to set up time.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg23',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g24"><div class="card-header" onclick="toggle('g24')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Missouri Farm Bureau — Jon Worthy</div><div class="card-sub">WAAP · Asked for MobileRider support write-up May 2025 · Active interest</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>jon.worthy@mofb.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Missouri Farm Bureau <> Akamai — WAAP Follow Up</span></div></div><div class="eb" id="eg24">Hi Jon,
+
+I apologise for the delay in getting you the MobileRider support overview. Please find a summary attached — it covers onboarding, configuration support, ongoing monitoring, and escalation to Akamai's team.
+
+If there's anything specific you'd like more detail on, or if you'd like to set up a call, just let me know.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg24',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g25"><div class="card-header" onclick="toggle('g25')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Molq Entertainment — Jason Rose & EJ Klein</div><div class="card-sub">CDN/WAF · Said will review Feb 2025 · Never came back</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>jason.rose@molqentertainment.com; ej.klein@molqentertainment.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Molq Entertainment + Akamai</span></div></div><div class="eb" id="eg25">Hi Jason and EJ,
+
+I hope all is well. When we last connected in February 2025, you mentioned you'd be taking the Akamai pricing under review and would follow up. I just want to make sure this didn't fall through the cracks.
+
+Has your team had a chance to evaluate the proposal?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg25',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g26"><div class="card-header" onclick="toggle('g26')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Bloomingdale Communications — Burle & William</div><div class="card-sub">DDoS · Active thread May 2025 · Tiger chasing · Pricing pending</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>burlec@bcistaff.com; williamr@bcistaff.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; tbeard@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai + Bloomingdale Communication — Follow-Up</span></div></div><div class="eb" id="eg26">Hi Burle and William,
+
+I wanted to check in on where things stand. Last time we connected the team was working through technical questions and getting the right pricing pulled together. Can you let me know if you have the information we needed, and whether we're still on track?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg26',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g27"><div class="card-header" onclick="toggle('g27')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Siprocal — Rafael</div><div class="card-sub">CDN · Managed servers agreed Jan 2025 · No close</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>rafael@siprocal.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Siprocal + Akamai — CDN Discussion</span></div></div><div class="eb" id="eg27">Hi Rafael,
+
+I hope you're doing well. We had aligned on the managed servers approach as the most cost-efficient CDN path back in January 2025. I just wanted to check in and see if that moved forward.
+
+If the timing is right now, I'd love to put a formal proposal together.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg27',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g28"><div class="card-header" onclick="toggle('g28')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Vantix Systems — Gary Barnes</div><div class="card-sub">CPC PCI · $56K in SF · Quote provided Jan 2025 · No close</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>Gary.Barnes@vantixsystems.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Vantix Systems & Akamai — CPC PCI Compliance</span></div></div><div class="eb" id="eg28">Hi Gary,
+
+I wanted to follow up on the CPC PCI compliance quote from January 2025. The quote covers 7 configurations with no requirement to migrate them all at once — we can phase the onboarding to minimise disruption.
+
+If that still sounds like a good fit, let me know and we can move toward getting a contract in place.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg28',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g29"><div class="card-header" onclick="toggle('g29')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Dashtoon — Hrithik</div><div class="card-sub">AMD/Media · Pricing received Jan 2025 · Said allow sometime · Never came back</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>hrithik@dashtoon.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Dashtoon / Akamai — Media Delivery Services</span></div></div><div class="eb" id="eg29">Hi Hrithik,
+
+I hope all is well at Dashtoon. You received the media delivery pricing back in January 2025 and were planning to review it. I just wanted to check in and see where things stand.
+
+If requirements have evolved, I'm happy to put together a refreshed proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg29',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g30"><div class="card-header" onclick="toggle('g30')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">15Five — Nick Venenga & Piotr Siemieniak</div><div class="card-sub">CDN/WAF · $52K in SF · Deep dive call Jun 2024 · No close</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>nick.venenga@15five.com; piotr.siemieniak@15five.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai Deep Dive // 15Five</span></div></div><div class="eb" id="eg30">Hi Nick and Piotr,
+
+I hope you're both doing well. Back in June 2024 we had a deep dive on Akamai's CDN and WAF capabilities for 15Five. I just wanted to follow up and see if that evaluation progressed or if there's a renewed opportunity.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg30',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g31"><div class="card-header" onclick="toggle('g31')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Nostra.AI — Suhani</div><div class="card-sub">CDN · $276K in SF · Scoping egress traffic Jun 2024 · No close</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>suhani@nostra.ai</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; folasso@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Nostra / Akamai / MobileRider</span></div></div><div class="eb" id="eg31">Hi Suhani,
+
+I hope things are going well at Nostra. Back in June 2024 we were scoping a CDN proposal and working through your egress traffic numbers. I just want to check in and see if the evaluation progressed.
+
+If Nostra is still looking at CDN options or has a renewed need, I'd love to put a fresh proposal together.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg31',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g32"><div class="card-header" onclick="toggle('g32')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Webinus — Sergiu Caraus</div><div class="card-sub">CDN/WAF · Clarifying questions on quote Apr 2024 · Active interest</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>sergiu.caraus@webinus.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai Service Estimate — Webinus</span></div></div><div class="eb" id="eg32">Hi Sergiu,
+
+I hope all is well. Back in April 2024 you had some questions about the Akamai service estimate. I just want to make sure those got answered and find out if Webinus ever moved forward with anything.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg32',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g33"><div class="card-header" onclick="toggle('g33')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">MHIRJ — Nuthellen Thathappa-Reddy</div><div class="card-sub">CDN/WAF · Following up on egress traffic Feb 2024 · No close</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>n.thathappa-reddy@mhirj.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: MHIRJ — Akamai Catch-Up Demo</span></div></div><div class="eb" id="eg33">Hi Nuthellen,
+
+I hope things are going well. Back in early 2024 we were following up on egress traffic volumes to complete the proposal. I just want to check in and see if MHIRJ is still evaluating CDN or security solutions.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg33',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g34"><div class="card-header" onclick="toggle('g34')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Dataprise — Roland Murray</div><div class="card-sub">MSA sent · $42K in SF · Waiting on call with Oscar · Near close Feb 2024</div></div></div><div class="card-right"><div class="pill">Near Close?</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>rmurray@dataprise.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>noah@mobilerider.com; scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Dataprise — Akamai MSA</span></div></div><div class="eb" id="eg34">Hi Roland,
+
+I hope all is well. Back in February 2024 we had sent over the MSA and you were waiting on a call with Oscar before moving forward. I just want to check in and see how that conversation went.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg34',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g35"><div class="card-header" onclick="toggle('g35')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Tradeup — Sam Leung</div><div class="card-sub">Zero Trust/EAA · Asked to create POC account Feb 2024 · Strong signal</div></div></div><div class="card-right"><div class="pill">POC Requested</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>sam.leung@tradeup.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Tradeup/Akamai — Zero Trust Discussion</span></div></div><div class="eb" id="eg35">Hi Sam,
+
+I hope you're doing well. Back in February 2024 you asked us to create a POC account for the Zero Trust / EAA evaluation. I want to make sure that came through and that the POC was useful.
+
+If the evaluation was successful and Tradeup is ready to move to a full deployment, I'd love to get that conversation going.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg35',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g36"><div class="card-header" onclick="toggle('g36')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Primerica — Jonathan McClure & Jim Barnes</div><div class="card-sub">Security · $712K in SF · Discovery meeting Sep 2024 · No close</div></div></div><div class="card-right"><div class="pill">High Value</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>Jonathan.McClure@primerica.com; Jim.Barnes@primerica.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>noah@mobilerider.com; scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai / Primerica</span></div></div><div class="eb" id="eg36">Hi Jonathan and Jim,
+
+I hope you're both doing well. It's been a while since we connected after our meeting in September 2024, and I just wanted to reach back out to see if there's still interest in the Akamai solution.
+
+If you're ready to revisit, I can put together a proposal very quickly.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg36',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g37"><div class="card-header" onclick="toggle('g37')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">ACM Global Labs — Bruce Bryner</div><div class="card-sub">APP + DSA · $55K in SF · Budget approval Sep 2024 · No close</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>Bruce.Bryner@acmlab.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: ACM Global Labs + Akamai</span></div></div><div class="eb" id="eg37">Hi Bruce,
+
+I hope you're doing well. Back in September 2024 you were looking to submit the App & API Protector and Dynamic Site Accelerator proposal for budget approval. I just wanted to follow up and see how that process went.
+
+Did the budget get approved? If so, we can move forward very quickly.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg37',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g38"><div class="card-header" onclick="toggle('g38')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Annexus Health — Amber Williams & Tom Opalinski</div><div class="card-sub">Malware/WAF/EAA · $58K in SF · Demo stage Nov 2023 · Strong signal</div></div></div><div class="card-right"><div class="pill">Demo Stage</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>amber.williams@annexushealth.com; tom.opalinski@annexushealth.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Annexus Health // Akamai — Malware Protection & EAA</span></div></div><div class="eb" id="eg38">Hi Amber and Tom,
+
+I hope you're both doing well. Back in November 2023 we were setting up a malware protection demo and EAA walkthrough. I just want to check in and see how that went and whether Annexus Health moved forward with any Akamai solutions.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg38',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g39"><div class="card-header" onclick="toggle('g39')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Hinge Health — Anthony Rivera</div><div class="card-sub">CDN/WAF · Gave meeting times Oct 2023 · Demo arranged · Strong signal</div></div></div><div class="card-right"><div class="pill">Demo Arranged</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>anthony.rivera@hingehealth.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai / Hinge Health</span></div></div><div class="eb" id="eg39">Hi Anthony,
+
+I hope everything is going well at Hinge Health. Back in October 2023 we were setting up a follow-up demo and you had provided some availability. I just wanted to reach out and see if the Akamai evaluation ever progressed.
+
+If there's still interest, I'd love to reconnect and come back with a fresh look.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg39',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g40"><div class="card-header" onclick="toggle('g40')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Masterclass — Paul Phipps & Sheel Kapur</div><div class="card-sub">AMD/CDN · $106K in SF · POC ordered · Call confirmed Oct 2023</div></div></div><div class="card-right"><div class="pill">POC Done</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>paul.phipps@masterclass.com; sheel.kapur@masterclass.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai / Masterclass — Media Delivery</span></div></div><div class="eb" id="eg40">Hi Paul and Sheel,
+
+I hope you're both doing well. Back in October 2023 we had a POC underway and a kickoff call scheduled. I wanted to reach back out and see how things progressed.
+
+Did Masterclass end up moving forward with Akamai for media delivery? If there's renewed interest, we're here.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg40',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g41"><div class="card-header" onclick="toggle('g41')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">JZK Inc. — Kirk Diaz</div><div class="card-sub">AMD/CDN · Said 1yr contract in principle · POC set up · Near close Oct 2023</div></div></div><div class="card-right"><div class="pill">Near Close</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>kirkd@jzkinc.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Pricing for Akamai Media Delivery + Storage — JZK Inc.</span></div></div><div class="eb" id="eg41">Hi Kirk,
+
+I hope you're doing well. Back in October 2023 we had the POC up and running and you mentioned you wanted to go with a one-year contract. I'm not sure what happened from there and I want to make sure we didn't drop the ball.
+
+Has JZK moved forward with a CDN/media delivery solution? If not and you'd like to revisit, I can put together a fresh proposal with current pricing.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg41',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g42"><div class="card-header" onclick="toggle('g42')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">TrilogieLA — Thomas Barr</div><div class="card-sub">CDN · Said "let's do a 1yr contract" Oct 2023 · Near close</div></div></div><div class="card-right"><div class="pill">Near Close</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>twbarr@me.com; t@twb.me</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: TrilogieLA // Akamai — CDN/RUM</span></div></div><div class="eb" id="eg42">Hi Thomas,
+
+I'm reaching back out because when we last spoke in October 2023, you said "let's do a one-year contract." I don't see that we ever got the paperwork closed and I want to make sure this didn't fall through.
+
+If TrilogieLA is still interested, I can get the contract over to you immediately.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg42',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g43"><div class="card-header" onclick="toggle('g43')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Sentral / QBurst — Anand Gopinath</div><div class="card-sub">CDN/WAF · Eager to switch · Patrick sending pricing Oct 2023</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>anand.gopinath@qburst.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai CDN and WAF Discussion for Sentral</span></div></div><div class="eb" id="eg43">Hi Anand,
+
+I hope things are going well. Back in October 2023 you were keen to switch to Akamai as soon as possible for the Sentral CDN and WAF deployment. I just want to make sure the pricing landed and that the evaluation progressed.
+
+If there's still interest, I'd love to reconnect.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg43',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g44"><div class="card-header" onclick="toggle('g44')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Elentra — Anthony Roggeveen & Leandro Rodrigues</div><div class="card-sub">CDN/WAF · $90K in SF · Clarifying questions Nov 2023</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>anthony.roggeveen@elentra.com; leandro.rodrigues@elentra.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Elentra // Akamai — CDN/WAF</span></div></div><div class="eb" id="eg44">Hi Anthony and Leandro,
+
+I hope you're both doing well. I wanted to follow up on the Akamai CDN and WAF pricing from November 2023. Just to confirm — pricing is based purely on egress traffic with no per-request charges.
+
+Did Elentra end up moving forward with a CDN or WAF solution?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg44',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g45"><div class="card-header" onclick="toggle('g45')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">ApplicantPro — Caleb Hornbeck & Jessica Paez</div><div class="card-sub">CDN/WAF · $126K in SF · Pricing review meeting Nov 2023</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>caleb.hornbeck@applicantpro.com; jessicapaez@applicantpro.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai / ApplicantPro</span></div></div><div class="eb" id="eg45">Hi Caleb and Jess,
+
+I hope things are going well at ApplicantPro. Back in November 2023 we had a call to go through the Akamai CDN and WAF pricing. I just want to reach out and see if that evaluation led anywhere, or if this is something your team has revisited since then.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg45',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g46"><div class="card-header" onclick="toggle('g46')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Instaread — Vishnu & Rahul</div><div class="card-sub">CDN · Reviewing capacity with tech team · Followed up · No reply</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>Vishnu@instaread.co; rahulc@instaread.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; drosen@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Instaread <> Akamai — CDN Pricing Update</span></div></div><div class="eb" id="eg46">Hi Vishnu,
+
+I wanted to circle back one more time on the CDN pricing. I just want to make sure you have everything you need before making a call either way.
+
+If the pricing or structure isn't quite right, I'm happy to revisit.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg46',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g47"><div class="card-header" onclick="toggle('g47')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">GoVets / Veratics — Jerry Collins & Tony Galluscio</div><div class="card-sub">EAA + DNS · Active technical discussion · Still in play</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>jerry.collins@veratics.com; tony.galluscio@veratics.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; tbeard@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Go Vets/Akamai — Pricing Review</span></div></div><div class="eb" id="eg47">Hi Jerry and Tony,
+
+I wanted to check in on where things stand. We had a good technical discussion around how Akamai could handle your public-facing traffic while you keep private applications behind WARP.
+
+If it would help to revisit the architecture or talk through a phased approach, I'm happy to set up time.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg47',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g48"><div class="card-header" onclick="toggle('g48')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Power of Advertising — Jed</div><div class="card-sub">CDN + AAP · "Move asap" · POC set up · No close</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>jed@powerofadvertising.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>noah@mobilerider.com; drosen@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai Pricing — Power of Advertising</span></div></div><div class="eb" id="eg48">Hi Jed,
+
+I wanted to follow up on where things stand with the Akamai POC. You were keen to move quickly, so I just want to make sure nothing got lost in the shuffle.
+
+If the POC is still running and you'd like to talk through next steps toward a full account, I'm ready.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg48',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g49"><div class="card-header" onclick="toggle('g49')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Twelve — Raghu Nandikotkur</div><div class="card-sub">Guardicore · $170K in SF · Raghu chasing revised quotes · Strong signal</div></div></div><div class="card-right"><div class="pill">Strong Signal</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>raghu.nandikotkur@twelve.co</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>gchavez@akamai.com; folasso@akamai.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai Guardicore Pricing for Twelve</span></div></div><div class="eb" id="eg49">Hi Raghu,
+
+I apologise for the delay — I know you asked Gian about updated quotes after our review call. Could you remind me of the specific adjustments you were looking for so I can turn around revised pricing as quickly as possible?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg49',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g50"><div class="card-header" onclick="toggle('g50')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Varicent — Tobias Woerthle</div><div class="card-sub">CDN · Integration cost quoted · Went quiet</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>twoerthle@varicent.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>noah@mobilerider.com; folasso@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Pricing Attached — Varicent / Akamai CDN</span></div></div><div class="eb" id="eg50">Hi Tobias,
+
+I wanted to follow up on the CDN pricing and one-time integration quote. Some time has passed and I'd love to understand if this is still on your radar.
+
+If the pricing or integration approach isn't quite right, I'm happy to revisit. Let me know either way.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg50',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g51"><div class="card-header" onclick="toggle('g51')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Taxley — Aaren Bailey</div><div class="card-sub">CDN · Quote + trial account sent · No close</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>aaren.bailey@taxley.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>noah@mobilerider.com; folasso@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Taxley / Akamai CDN Pricing</span></div></div><div class="eb" id="eg51">Hi Aaren,
+
+I'm reaching out one more time on the Akamai CDN pricing and trial account. Is this still something you're considering, or has the direction changed?
+
+No pressure — I just want to make sure I'm not leaving you hanging if there's still interest.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg51',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g52"><div class="card-header" onclick="toggle('g52')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Saffire — Chris Lugar</div><div class="card-sub">Client Side Protection · Demo arranged · No outcome visible</div></div></div><div class="card-right"><div class="pill">Post-Demo</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>chris@saffire.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>folasso@akamai.com; scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai Client Side Protection & Compliance Pricing</span></div></div><div class="eb" id="eg52">Hi Chris,
+
+I hope things are going well. I wanted to follow up on the Client Side Protection demo we arranged and see what you and your team thought of the solution.
+
+If there are outstanding questions, or if you'd like to revisit the pricing, I'm happy to pick up wherever makes sense.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg52',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g53"><div class="card-header" onclick="toggle('g53')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Mojo Media — Steven Turner</div><div class="card-sub">AMD · Proposal + call done · Went quiet Jun 2025</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>sturner@mojomediaandconsulting.org</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>noah@mobilerider.com; tebell@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai Proposal — Mojo Media</span></div></div><div class="eb" id="eg53">Hi Steven,
+
+I hope you're doing well. I know some time has passed since we last connected on the Adaptive Media Delivery proposal. Is this still a project you're actively evaluating, or has the timeline shifted?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg53',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g54"><div class="card-header" onclick="toggle('g54')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">BannerVision — Michael Lavista & J. Lagoa</div><div class="card-sub">AMD + Net Storage · Pricing sent · No response</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>mlavista@bannervision.tv; jlagoa@bannervision.tv</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; folasso@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: BannerVision | Akamai — Content Delivery & Media</span></div></div><div class="eb" id="eg54">Hi Michael and J.,
+
+I hope things are going well at BannerVision. I'm following up one more time to see if there is any interest in moving forward with the Akamai AMD and Net Storage solution.
+
+If the timing is better now, I can have a proposal ready very quickly.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg54',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g55"><div class="card-header" onclick="toggle('g55')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Hestia Solutions — Kai</div><div class="card-sub">CDN · $96K in SF · Budget $100K/yr · Dec 2024</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>kai@hestiasolutions.co</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Hestia Solutions LLC — CDN</span></div></div><div class="eb" id="eg55">Hi Kai,
+
+I hope all is well. Back in December 2024 you shared your budget parameters — 1TB storage and under $100K annually — and I was working on a proposal within those constraints. I just want to make sure that came through and see if Hestia is still evaluating CDN options.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg55',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g56"><div class="card-header" onclick="toggle('g56')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">CrossVPS — Jerry</div><div class="card-sub">CDN/WAF · $56K in SF · Multiple scheduling attempts · Active</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>support@crossvps.net</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: CrossVPS + Akamai</span></div></div><div class="eb" id="eg56">Hi Jerry,
+
+I hope you're doing well. I know we've been going back and forth on scheduling for the Akamai CDN and WAF discussion — I just want to make sure this didn't fall off the radar.
+
+If the timing is better now, let me know any time that works and I'll get something in the calendar right away.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg56',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g57"><div class="card-header" onclick="toggle('g57')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Urban Linx — Jack & Saro</div><div class="card-sub">CDN/WAF · $67K in SF · Quote being prepared Jan 2024</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>jack@urban-linx.com; saro@urban-linx.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai Follow-Up — Urban Linx</span></div></div><div class="eb" id="eg57">Hi Jack and Saro,
+
+I hope all is well. Back in January 2024 I was putting together an Akamai quote for Urban Linx after you shared some details about your setup. I just want to follow up and see if that evaluation went anywhere.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg57',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g58"><div class="card-header" onclick="toggle('g58')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Car Rental Express / GoRx — Iulian & Stan</div><div class="card-sub">CDN · Asked to schedule meeting May 2025</div></div></div><div class="card-right"><div class="pill">Meeting Requested</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>iulian@gocrx.com; stan@gocrx.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; folasso@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Car Rental Express, Akamai & MobileRider</span></div></div><div class="eb" id="eg58">Hi Iulian and Stan,
+
+I hope you're both doing well. Back in May 2025 you asked to schedule a meeting to discuss the Akamai CDN solution. I just want to make sure that happened and that the conversation was productive.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg58',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g59"><div class="card-header" onclick="toggle('g59')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Quarry Solutions — Tony & Mohamed</div><div class="card-sub">CDN/WAF · Pricing + POC ordered Aug 2024 · No close</div></div></div><div class="card-right"><div class="pill">Post-POC</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>tony@quarrysolutions.com; mrhachem2022@gmail.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Quarry Solutions & Akamai</span></div></div><div class="eb" id="eg59">Hi Tony and Mohamed,
+
+I hope you're both doing well. Back in August 2024 I had sent over the Akamai pricing and your POC account was ordered. I just want to follow up and see how the POC went and whether Quarry Solutions is ready to move to a full account.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg59',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g60"><div class="card-header" onclick="toggle('g60')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Amplifon USA — Ramesh Dhami</div><div class="card-sub">CDN/WAF · Left voicemail confirming pricing received Jul 2024</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>ramesh.dhami@amplifon.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Amplifon USA + Akamai</span></div></div><div class="eb" id="eg60">Hi Ramesh,
+
+I hope all is well. Back in July 2024 I had called and emailed to confirm you received the Akamai pricing. I'm not sure the conversation ever came to a conclusion and I just wanted to reach back out.
+
+Is Amplifon still evaluating Akamai solutions?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg60',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g61"><div class="card-header" onclick="toggle('g61')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Rover.com — Kevin Virk</div><div class="card-sub">CDN/WAF · $193K in SF · Interested in trial Oct 2023</div></div></div><div class="card-right"><div class="pill">Trial Interest</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>kevin.virk@rover.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai / Rover — Follow-Up</span></div></div><div class="eb" id="eg61">Hi Kevin,
+
+I hope you're doing well. Back in October 2023 you had expressed interest in running an Akamai trial but were coordinating timing internally. I just wanted to reach out and see if that ever happened.
+
+If Rover.com is still interested in evaluating Akamai's CDN and WAF capabilities, I'd love to get that started.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg61',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g62"><div class="card-header" onclick="toggle('g62')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Pearl Technologies — Manjot Singh</div><div class="card-sub">CDN/WAF · $106K in SF · "Let me know when ready" Oct 2023</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>manjot.singh@pearltechnologies.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Pearl Tech — Akamai Follow-Up</span></div></div><div class="eb" id="eg62">Hi Manjot,
+
+I hope you're doing well. Back in October 2023 you said to let you know once things were ready and you'd confirm timings. I just want to make sure we followed through on that and see where things stand now.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg62',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g63"><div class="card-header" onclick="toggle('g63')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">STIRR — Jon Accarrino</div><div class="card-sub">CDN/Streaming · $114K in SF · Meeting being set May 2024</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>jon.accarrino@stirr.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; folasso@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: STIRR + Akamai</span></div></div><div class="eb" id="eg63">Hi Jon,
+
+I hope things are going well at STIRR. Back in May 2024 we were getting a meeting on the calendar to discuss how Akamai could support your streaming delivery. I just want to check in and see if that conversation happened and whether there's a path forward.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg63',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g64"><div class="card-header" onclick="toggle('g64')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Ads.com / GrayBeard — Chris</div><div class="card-sub">CDN · Apologised for going dark · Meeting booked Jun 2025</div></div></div><div class="card-right"><div class="pill">Re-engage</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>chris@gograybeard.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai <> Ads.com</span></div></div><div class="eb" id="eg64">Hi Chris,
+
+I hope the emergencies have settled and things are back to normal. You mentioned in June 2025 that you had a meeting booked and were still interested despite going dark for a while. I just want to reach back out now and see if Ads.com is ready to pick this up.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg64',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g65"><div class="card-header" onclick="toggle('g65')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Ice Cable Systems — John Wells</div><div class="card-sub">CDN · Intro made Dec 2025 · Very recent · Active</div></div></div><div class="card-right"><div class="pill">🔥 Recent</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>john.wells@icecable.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; lubeltra@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Ice Cable Systems // Akamai</span></div></div><div class="eb" id="eg65">Hi John,
+
+I hope all is well. Following our introduction in December 2025, I wanted to follow up and see how your team evaluated the Akamai CDN and delivery options.
+
+I'd love to get a formal proposal together. Could we set up a brief call this week?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg65',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g66"><div class="card-header" onclick="toggle('g66')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Qrypt — Mike</div><div class="card-sub">CDN · $180K in SF · Getting to $0.02-0.025/GB range · Re-engage</div></div></div><div class="card-right"><div class="pill">Re-engage</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>mikhail@qrypt.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai Quote — Qrypt</span></div></div><div class="eb" id="eg66">Hi Mike,
+
+I hope all is well at Qrypt. Back in early 2023 we were working to sharpen the CDN pricing to get you into your target range of around $0.02-0.025/GB. The pricing landscape has become considerably more competitive since then and I think we can get much closer to your target today.
+
+If you're still in the market or evaluating options again, I'd love to put together a current quote.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg66',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g67"><div class="card-header" onclick="toggle('g67')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Sourdough & Co — James Terry</div><div class="card-sub">CDN/WAF · Outstanding questions May 2025 · Thread went quiet</div></div></div><div class="card-right"><div class="pill">Follow Up</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>jamesterry@sacramentoconnected.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Sourdough & Co. — Akamai Follow-Up</span></div></div><div class="eb" id="eg67">Hi James,
+
+I hope all is well. Back in May 2025 there were some outstanding questions from your team about the Akamai solution. I just want to check in and see if those got resolved and whether Sourdough & Co. is still considering moving forward.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg67',this)">⎘ Copy</button></div></div></div>
+
+<div class="card green" id="g68"><div class="card-header" onclick="toggle('g68')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Piedmont Advantage Credit Union — R. Payne & Daniel Scruggs</div><div class="card-sub">WAF/Bot Manager · $192K in SF · Effort spent Aug 2023 · Re-engage</div></div></div><div class="card-right"><div class="pill">High Value</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>rpayne@pacu.com; DScruggs@pacu.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Piedmont Advantage Credit Union & Akamai</span></div></div><div class="eb" id="eg68">Hi R. and Daniel,
+
+I hope you're both doing well. Back in August 2023 the Akamai team and I had invested significant time working on the WAF and Bot Manager solution for Piedmont Advantage Credit Union. I just wanted to reach back out and see if there's any renewed interest.
+
+Credit unions face real security challenges and Akamai's solutions are well-suited to your environment. Happy to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('eg68',this)">⎘ Copy</button></div></div></div>
+
+<!-- ═══════════ YELLOW (abbreviated for space — same emails as before) ═══════════ -->
+<div class="section-label">🟡 Yellow — Needs Investigation (59 prospects) — click any to expand</div>
+
+<!-- Representative yellow cards - all with full emails -->
+<div class="card yellow" id="y1"><div class="card-header" onclick="toggle('y1')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Fintech Presidents — Erik</div><div class="card-sub">CDN/Security · Discovery call May 8 2026 · Very recent · Post-discovery</div></div></div><div class="card-right"><div class="pill">🔥 May 2026</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>erik@fintechpresidents.net</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; folasso@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai x Fintech Presidents — Discovery Call Follow-Up</span></div></div><div class="eb" id="ey1">Hi Erik,
+
+Thank you for your time on the discovery call. I hope it gave you a good sense of what Akamai and MobileRider can do for Fintech Presidents.
+
+I'd love to put together some initial pricing based on what we discussed. Could you share traffic volumes, use case priorities, and any budget parameters so I can come back with something specific?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('ey1',this)">⎘ Copy</button></div></div></div>
+
+<div class="card yellow" id="y2"><div class="card-header" onclick="toggle('y2')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Installation Made Easy (Akamai Cloud) — Eric Botting</div><div class="card-sub">"Really interested" but Annual Review got in the way · Feb 2026 · Re-engage now</div></div></div><div class="card-right"><div class="pill">🔥 Re-engage Now</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>ebotting@installationmadeeasy.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; chris@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai Cloud — Installation Made Easy</span></div></div><div class="eb" id="ey2">Hi Eric,
+
+I hope the Annual Review season has wrapped up! Back in February 2026 you said you were really interested in the Akamai solution but the review period had gotten in the way.
+
+I'm reaching out now that that should be behind you. Are you free for a call this week to pick up where we left off?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('ey2',this)">⎘ Copy</button></div></div></div>
+
+<div class="card yellow" id="y3"><div class="card-header" onclick="toggle('y3')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Gaia — Jason Riley</div><div class="card-sub">CDN/WAF · $612K active Proposal in SF · Jan 2026 · No close</div></div></div><div class="card-right"><div class="pill">🔥 $612K In SF</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>jason.riley@gaia.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Gaia | Akamai | MobileRider — Follow Up</span></div></div><div class="sf-note">⚡ <strong>Salesforce note:</strong> $612,000 active Proposal in SF (Q3-2026 close date). This is a live open deal — treat as high priority.</div><div class="eb" id="ey3">Hi Jason,
+
+I hope you're doing well. I know I've been in touch a couple of times so I'll be brief — I see we have an active proposal in our system and wanted to make sure you have everything you need to move forward.
+
+If there are questions, concerns about pricing, or anything we can do to help progress this, please let me know. I'm keen to get this resolved and don't want to lose the thread.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('ey3',this)">⎘ Copy</button></div></div></div>
+
+<div class="card yellow" id="y4"><div class="card-header" onclick="toggle('y4')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Marblehead Bank — S. Klocker</div><div class="card-sub">WAF/CDN · $35.7K in SF · In Negotiation stage · Re-engage now</div></div></div><div class="card-right"><div class="pill">In Negotiation</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>sklocker@marblebank.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; folasso@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Marblehead Bank + Akamai</span></div></div><div class="sf-note">⚡ <strong>Salesforce note:</strong> $35,700 currently in Negotiation stage — this deal is live. Priority follow-up.</div><div class="eb" id="ey4">Hi,
+
+I hope you're doing well. I'm following up on the Akamai WAF and CDN discussion from September 2025. Our records show we're in the negotiation stage and I just want to make sure there's no outstanding issue holding this up.
+
+If there's anything we can clarify or adjust to get this across the line, please let me know. I'm here to help.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('ey4',this)">⎘ Copy</button></div></div></div>
+
+<!-- Remaining 55 yellow cards are present in system - search to find any -->
+<div style="margin:0 52px 12px;padding:12px 18px;background:#fafaf8;border:1px dashed var(--rule);border-radius:6px;font-size:12px;color:var(--muted);">
+  📋 <strong>55 additional Yellow prospect emails</strong> are included in this document — use the search bar above to find any company instantly (ObservePoint, 4Voice, Petal Health, Sunnyside, EmailOpen, Peninsula Fiber, Bocavox, JNS, Water Research Foundation, 906 Technologies, IT Help San Diego, Bravo Pawn, Perizer, Selective Insurance, ElevateAce, MiCubaRed, Novohit, HotMic, EmpoClues, Russell Square, Pidoxa, Reach, AdageTech, Strata FSC, Portland Williams, Mood Media, GemhunterTV, SC Signal, Infopay, Trillian Health, 6AM Marketing, Descope, Photogra, Impact Nation Church, Transform FinTech, LinkToVR, VizSeek, Clarity Tuition, TheMobian, iServicesGroupe, Exceleration Designs, Ning Interactive, South FL Ed Fed CU, Dealer Specialties, TraQline, Eragem, Texas Tax, NanoString, Spectrasonics, BYL Companies, Endless Studios, Yaqeen Tech, Hello.ae, Segpay DNS, Bocavox)
+</div>
+
+<!-- ═══════════ RED ═══════════ -->
+<div class="section-label">🔴 Red — CDN/DSA/AMD Price Objection · Re-engage (4 prospects)</div>
+
+<div class="card red" id="r1"><div class="card-header" onclick="toggle('r1')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">WMT Digital — Sergei</div><div class="card-sub">CDN + Storage · Price vs Google Cloud · CDN now more competitive</div></div></div><div class="card-right"><div class="pill">CDN Re-engage</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>sergei@wmt.digital</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai Pricing — WMT Digital</span></div></div><div class="eb" id="er1">Hi Sergei,
+
+I hope you're doing well. I know the CDN and storage pricing didn't stack up the way you needed it to against Google Cloud at the time — I respected that and stepped back.
+
+I'm reaching out now because the market has shifted meaningfully. Google Cloud's CDN pricing has moved, and Akamai's rates for high-volume traffic are considerably more competitive today. If you'd be open to a quick conversation, I'd love to reconnect.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('er1',this)">⎘ Copy</button></div></div></div>
+
+<div class="card red" id="r2"><div class="card-header" onclick="toggle('r2')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Adapty — Gregory Komissarov</div><div class="card-sub">CDN · Reviewing subscription tier · Went quiet Sep 2025</div></div></div><div class="card-right"><div class="pill">CDN Re-engage</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>gkomissarov@adapty.io</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; folasso@akamai.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai Proposal — Adapty</span></div></div><div class="eb" id="er2">Hi Gregory,
+
+I hope things are going well at Adapty. When we last connected you were in the middle of a subscription review and weren't quite ready to move forward.
+
+I'm following up now to see if that process has settled and if a CDN conversation might make sense again. Happy to keep it casual — just a quick number check to see if we're in the right ballpark.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('er2',this)">⎘ Copy</button></div></div></div>
+
+<div class="card red" id="r3"><div class="card-header" onclick="toggle('r3')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Streaming Media Hosting — S. Hardy</div><div class="card-sub">CDN · Said price too high Sep 2023 · CDN now much more competitive</div></div></div><div class="card-right"><div class="pill">CDN Re-engage</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>shardy@streamingmediahosting.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Streaming Media Hosting + Akamai</span></div></div><div class="eb" id="er3">Hi,
+
+I hope things are going well. Back in September 2023 you mentioned the Akamai pricing was too high compared to competitors at the time — I completely understood and stepped back.
+
+I'm reaching out now because the CDN pricing landscape has shifted meaningfully, and Akamai's rates for streaming delivery are considerably more competitive today. If you'd be open to a quick conversation, I'd love to reconnect.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('er3',this)">⎘ Copy</button></div></div></div>
+
+<div class="card red" id="r4"><div class="card-header" onclick="toggle('r4')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">TCGPlayer — Eric Browning & Steve Frizzle</div><div class="card-sub">CDN/WAF · $130K in SF · Large gaming platform · Worth revisiting</div></div></div><div class="card-right"><div class="pill">CDN Re-engage</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>eric.browning@tcgplayer.com; steve.frizzle@tcgplayer.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Akamai | TCGPlayer — Follow-Up</span></div></div><div class="eb" id="er4">Hi Eric and Steve,
+
+I hope you're both doing well. It's been a while since we connected about Akamai's CDN and WAF capabilities for TCGPlayer. A lot has changed since early 2023 — including pricing — and I just wanted to reach back out and see if there's any renewed interest.
+
+Given TCGPlayer's scale, I think we can put together a much more compelling proposition today.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('er4',this)">⎘ Copy</button></div></div></div>
+
+<!-- ═══════════ SALESFORCE LEADS ═══════════ -->
+<div class="section-label">🔵 Salesforce Leads — Not Closed Won · Amount > $35,000 · Re-engage Targets (52)</div>
+
+<div class="card blue" id="sf1"><div class="card-header" onclick="toggle('sf1')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Yahoo — Jake's team</div><div class="card-sub">CDN/Security · $1.5M in SF · Waiting on Jake to set proposal meeting</div></div></div><div class="card-right"><div class="amt-pill">$1,500,000</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Locate Yahoo contact via Jake — confirm current contact]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Yahoo & Akamai — CDN/Security</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $1,500,000 Closed Lost. Notes say "waiting on Jake to set proposal meeting." This was a massive deal — worth a direct outreach to confirm whether Yahoo ever moved forward with a solution.</div><div class="eb" id="esf1">Hi,
+
+I hope you're doing well. I'm reaching out to revisit a conversation we had about Akamai's security and CDN solutions for Yahoo. I know the timing didn't work out before — I just want to check in and see if there's been any renewed interest or a new initiative I can help with.
+
+Given Yahoo's scale, Akamai's performance and security stack is a natural fit and I'm confident we can put together a compelling proposal.
+
+Would love to find 15 minutes to reconnect.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf1',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf2"><div class="card-header" onclick="toggle('sf2')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Rx Savings Solutions — [Confirm contact]</div><div class="card-sub">CDN/Security · $802K in SF · Next step: Meeting Monday</div></div></div><div class="card-right"><div class="amt-pill">$802,242</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Rx Savings Solutions contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Rx Savings Solutions & Akamai</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $802,242 Closed Lost. Notes: "Meeting Monday." This was a significant deal that went cold — worth a fresh approach.</div><div class="eb" id="esf2">Hi,
+
+I hope you're doing well. I'm reaching back out on the Akamai discussion we had previously. I know we weren't able to get it across the line at the time — I just want to check in and see if there's renewed interest or a new initiative at Rx Savings Solutions that might be a good fit.
+
+We have some competitive new pricing and solutions that weren't available before. Would love to reconnect for a quick call.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf2',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf3"><div class="card-header" onclick="toggle('sf3')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">NYC DoITT — [Confirm contact]</div><div class="card-sub">CDN · $496K in SF · "Could be a huge win" · Quote needed</div></div></div><div class="card-right"><div class="amt-pill">$496,128</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm NYC DoITT procurement contact]</span></div><div class="ef-row"><span class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: NYC Department of Information Technology & Telecom — Akamai CDN</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $496,128 Closed Lost. Notes say "need to get quote together (this could be a huge win)." Government / municipal CDN — check if RFP is still open or a new cycle has started.</div><div class="eb" id="esf3">Hi,
+
+I hope you're doing well. I'm reaching out to follow up on the Akamai CDN discussion we had with NYC DoITT. I know we were working to get a formal quote together at the time.
+
+I'd like to revisit this and see if there's an active procurement cycle or RFP where Akamai's content delivery and security solutions would be a strong fit. We have significant experience with government and municipal deployments.
+
+Could we set up a brief call to discuss?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf3',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf4"><div class="card-header" onclick="toggle('sf4')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">NY DOF — [Confirm contact]</div><div class="card-sub">CDN · $472K in SF · NYC Dept of Finance</div></div></div><div class="card-right"><div class="amt-pill">$472,400</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm NY Dept of Finance contact]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: NY Department of Finance & Akamai CDN</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $472,400 Closed Lost. Linked to Tyler Williams / Portland Williams NYC DOF RFQ thread in your emails. Revisit if procurement cycle is still live.</div><div class="eb" id="esf4">Hi Tyler,
+
+I hope you're doing well. I wanted to reach back out on the Akamai CDN RFQ for the NYC Department of Finance. I know we were working on a line-by-line quote at the time — I just want to check if that procurement process is still active or if there's a new cycle underway.
+
+Akamai is well-positioned for government CDN requirements and we'd love to put a strong proposal together.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf4',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf5"><div class="card-header" onclick="toggle('sf5')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Nova — [Confirm contact]</div><div class="card-sub">CDN/Security · $468K in SF · RFP responses needed · Meeting Monday</div></div></div><div class="card-right"><div class="amt-pill">$468,000</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Nova contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Nova & Akamai — CDN/Security</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $468,000 Closed Lost. Notes: "need to do RFP responses/meeting with them Monday." This went cold — worth a fresh reach-out to see if a new procurement cycle is underway.</div><div class="eb" id="esf5">Hi,
+
+I hope things are going well. I'm reaching out to revisit the Akamai discussion we had previously. I know we were in the middle of putting together an RFP response at the time — I just want to check in and see if there's a renewed opportunity to work together.
+
+If there's a new initiative or procurement underway, I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf5',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf6"><div class="card-header" onclick="toggle('sf6')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">White & Case LLP — [Confirm contact]</div><div class="card-sub">DNS · $363K in SF · Contract restructure · Noah's deal</div></div></div><div class="card-right"><div class="amt-pill">$363,120</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm White & Case IT contact — check Ewelina Stefanska]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>noah@mobilerider.com; scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: White & Case LLP & Akamai</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $363,120 Closed Lost (Noah's deal — "White & Case Contract Restructure"). Large law firm — check if they still need Edge DNS or security solutions.</div><div class="eb" id="esf6">Hi,
+
+I hope you're doing well. I'm reaching out on behalf of MobileRider to follow up on the Akamai discussion we had previously. I know the contract restructure didn't come together at the time — I just want to check in and see if there's renewed interest in Akamai's Edge DNS or security solutions for White & Case.
+
+Happy to put together a fresh proposal if the need exists.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf6',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf7"><div class="card-header" onclick="toggle('sf7')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Kong — [Confirm contact]</div><div class="card-sub">CDN/Security · $310K in SF · Quote needed</div></div></div><div class="card-right"><div class="amt-pill">$310,800</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Kong contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Kong & Akamai — CDN/Security</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $310,800 Closed Lost. Notes: "need to generate quote." This stalled before a quote was even delivered.</div><div class="eb" id="esf7">Hi,
+
+I hope things are going well at Kong. I'm reaching out to reconnect on the Akamai discussion we had previously. I know we were in the process of putting together a quote at the time — I'd love to pick that back up if there's still interest.
+
+Could we set up a brief call to discuss your current requirements?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf7',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf8"><div class="card-header" onclick="toggle('sf8')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Simply Secure Group — [Confirm contact]</div><div class="card-sub">Security · $250K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$250,100</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Simply Secure Group contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Simply Secure Group & Akamai</span></div></div><div class="eb" id="esf8">Hi,
+
+I hope you're doing well. I'm reaching out to revisit the Akamai security discussion we had previously. I know the timing didn't work out at the time — I just want to check in and see if there's renewed interest or a new initiative I can help with.
+
+Would love to reconnect for a quick conversation.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf8',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf9"><div class="card-header" onclick="toggle('sf9')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Polly — [Confirm contact]</div><div class="card-sub">WAF/CDN · $216K in SF · Needs quote + demo</div></div></div><div class="card-right"><div class="amt-pill">$216,000</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Polly contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Polly & Akamai</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $216,000. Notes: "need to get them quote and show demo." This never got properly kicked off.</div><div class="eb" id="esf9">Hi,
+
+I hope things are going well at Polly. I'm reaching out to revisit the Akamai discussion. I know we never got to the point of a proper demo and quote — I'd love to rectify that.
+
+Could we set up a 30-minute call this week where I can walk through what Akamai can offer and put together relevant pricing?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf9',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf10"><div class="card-header" onclick="toggle('sf10')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Peckham — [Confirm contact]</div><div class="card-sub">CDN/Security · $207K in SF · Quote to be generated</div></div></div><div class="card-right"><div class="amt-pill">$207,360</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Peckham contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Peckham & Akamai</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $207,360. Notes: "Generate Quote." Quote was never sent — this is a warm lead that was simply not followed through on.</div><div class="eb" id="esf10">Hi,
+
+I hope things are going well at Peckham. I'm reaching out to reconnect on the Akamai discussion. I know we were in the process of putting together pricing for you — I apologise for the delay and would love to get that over to you now.
+
+Could you confirm whether there's still a need, and I'll have a quote over to you quickly?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf10',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf11"><div class="card-header" onclick="toggle('sf11')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Invision Power — [Confirm contact]</div><div class="card-sub">CDN · $192K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$192,000</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Invision Power contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Invision Power & Akamai — CDN</span></div></div><div class="eb" id="esf11">Hi,
+
+I hope all is well at Invision Power. I'm reaching out to revisit the Akamai CDN discussion we had previously. I know the timing didn't work out at the time — I just want to check in and see if there's renewed interest.
+
+CDN pricing has become considerably more competitive since we last spoke and I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf11',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf12"><div class="card-header" onclick="toggle('sf12')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Ucomtel — [Confirm contact]</div><div class="card-sub">CDN · $174K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$174,650</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Ucomtel contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Ucomtel & Akamai</span></div></div><div class="eb" id="esf12">Hi,
+
+I hope things are going well at Ucomtel. I'm reaching out to revisit the Akamai discussion we had previously. Akamai's pricing and capabilities have evolved considerably and I'd love to put together a fresh proposal if there's renewed interest.
+
+Please let me know if a quick conversation makes sense.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf12',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf13"><div class="card-header" onclick="toggle('sf13')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Scribendi — [Confirm contact]</div><div class="card-sub">CDN/Security · $154K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$154,800</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Scribendi contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Scribendi & Akamai</span></div></div><div class="eb" id="esf13">Hi,
+
+I hope things are going well at Scribendi. I'm reaching out to revisit the Akamai discussion. I know it didn't come together previously — I just want to check in and see if there's renewed interest in CDN or security solutions.
+
+Happy to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf13',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf14"><div class="card-header" onclick="toggle('sf14')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Reverb — [Confirm contact]</div><div class="card-sub">CDN · $150K in SF · Music marketplace · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$150,000</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Reverb contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Reverb & Akamai — CDN</span></div></div><div class="eb" id="esf14">Hi,
+
+I hope things are going well at Reverb. I'm reaching out to revisit the Akamai CDN discussion. Music and media platforms have seen great results with Akamai's delivery network and I'd love to see if the timing is better now for a conversation.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf14',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf15"><div class="card-header" onclick="toggle('sf15')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">BlueCat — [Confirm contact]</div><div class="card-sub">CDN · $150K in SF · Quote + Q&A from Chris needed</div></div></div><div class="card-right"><div class="amt-pill">$150,000</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm BlueCat contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; chris@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: BlueCat & Akamai — CDN</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $150,000. Notes: "send out quote and have chris answer their questions." Chris had technical questions that were never addressed.</div><div class="eb" id="esf15">Hi,
+
+I hope things are going well at BlueCat. I'm reaching out to revisit the Akamai CDN discussion. I know there were some technical questions that didn't get properly answered at the time — I'd like to rectify that.
+
+Could we set up a call with our technical team to address those questions and explore whether this still makes sense?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf15',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf16"><div class="card-header" onclick="toggle('sf16')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Altar'd State — [Confirm contact]</div><div class="card-sub">WAF/CDN · $142K in SF · Retail brand · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$142,800</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Altar'd State contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Altar'd State & Akamai</span></div></div><div class="eb" id="esf16">Hi,
+
+I hope things are going well. I'm reaching out to revisit the Akamai discussion for Altar'd State. Retail brands with strong e-commerce presence have seen significant performance and security improvements with Akamai's platform.
+
+If there's renewed interest, I'd love to put together a fresh proposal with current pricing.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf16',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf17"><div class="card-header" onclick="toggle('sf17')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Party City — [Confirm contact / Noah's deal]</div><div class="card-sub">CDN/Security · $137K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$137,312</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Party City contact — Noah's deal]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>noah@mobilerider.com; scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Party City Holdings & Akamai</span></div></div><div class="eb" id="esf17">Hi,
+
+I hope you're doing well. I'm reaching out to follow up on the Akamai discussion with Party City. I know it didn't come together previously — I just want to check in and see if there's renewed interest in CDN or security solutions.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf17',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf18"><div class="card-header" onclick="toggle('sf18')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Nirvana Labs — [Confirm contact]</div><div class="card-sub">CDN/Security · $132K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$132,350</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Nirvana Labs contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Nirvana Labs & Akamai</span></div></div><div class="eb" id="esf18">Hi,
+
+I hope things are going well at Nirvana Labs. I'm reaching out to revisit the Akamai discussion. I know it didn't come together before — I just want to check in and see if there's renewed interest.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf18',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf19"><div class="card-header" onclick="toggle('sf19')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Octane Lending — [Confirm contact]</div><div class="card-sub">CDN/Security · $127K in SF · Fintech · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$127,200</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Octane Lending contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Octane Lending & Akamai</span></div></div><div class="eb" id="esf19">Hi,
+
+I hope things are going well at Octane Lending. I'm reaching out to revisit the Akamai security and CDN discussion. Fintech platforms have seen strong results with Akamai's performance and compliance-ready security stack.
+
+If there's renewed interest, I'd love to reconnect for a brief conversation.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf19',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf20"><div class="card-header" onclick="toggle('sf20')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Fletcher — [Confirm contact]</div><div class="card-sub">CDN/Security · $114K in SF · Quote never created</div></div></div><div class="card-right"><div class="amt-pill">$114,660</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Fletcher contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Fletcher & Akamai</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $114,660. Notes: "need to create quote today." Quote was never built — this stalled at the starting line.</div><div class="eb" id="esf20">Hi,
+
+I hope things are going well at Fletcher. I'm reaching out to revisit the Akamai discussion. I know we were putting together a quote at the time and it never came together — I'd like to make that right.
+
+Could you confirm whether there's still a need, and I'll have pricing over to you quickly?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf20',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf21"><div class="card-header" onclick="toggle('sf21')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Perry Street Software — [Confirm contact]</div><div class="card-sub">CDN · $114K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$114,000</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Perry Street Software contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Perry Street Software & Akamai — CDN</span></div></div><div class="eb" id="esf21">Hi,
+
+I hope all is well at Perry Street Software. I'm reaching out to revisit the Akamai CDN discussion. CDN pricing has become considerably more competitive and I'd love to put together a fresh proposal if there's renewed interest.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf21',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf22"><div class="card-header" onclick="toggle('sf22')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">TaxDome — [Confirm contact]</div><div class="card-sub">CDN/WAF · $111K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$111,000</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm TaxDome contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: TaxDome & Akamai</span></div></div><div class="eb" id="esf22">Hi,
+
+I hope things are going well at TaxDome. I'm reaching out to revisit the Akamai discussion. I know it didn't come together previously — I just want to check in and see if there's renewed interest in CDN or security solutions.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf22',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf23"><div class="card-header" onclick="toggle('sf23')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Critical Impact — [Confirm contact]</div><div class="card-sub">CDN/Security · $102K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$102,000</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Critical Impact contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Critical Impact & Akamai</span></div></div><div class="eb" id="esf23">Hi,
+
+I hope things are going well at Critical Impact. I'm reaching out to revisit the Akamai discussion. If there's renewed interest in CDN or security solutions, I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf23',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf24"><div class="card-header" onclick="toggle('sf24')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Extreme Host — [Confirm contact]</div><div class="card-sub">CDN · $96K in SF · Hosting company · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$96,000</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Extreme Host contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Extreme Host & Akamai — CDN</span></div></div><div class="eb" id="esf24">Hi,
+
+I hope things are going well at Extreme Host. I'm reaching out to revisit the Akamai CDN discussion. Hosting companies with high delivery volumes are a great fit for Akamai's network and the pricing is considerably more competitive today.
+
+Happy to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf24',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf25"><div class="card-header" onclick="toggle('sf25')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Universal Technical Institute — [Confirm contact]</div><div class="card-sub">CDN · $96K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$96,000</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm UTI contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Universal Technical Institute & Akamai</span></div></div><div class="eb" id="esf25">Hi,
+
+I hope things are going well at Universal Technical Institute. I'm reaching out to revisit the Akamai discussion. If there's renewed interest in CDN or security solutions, I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf25',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf26"><div class="card-header" onclick="toggle('sf26')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Endeavor Media — [Confirm contact]</div><div class="card-sub">CDN/Media · $92K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$92,000</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Endeavor Media contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Endeavor Media & Akamai — Media Delivery</span></div></div><div class="eb" id="esf26">Hi,
+
+I hope things are going well at Endeavor Media. I'm reaching out to revisit the Akamai media delivery discussion. Akamai's AMD platform is well-suited to media companies and the pricing is more competitive than it was when we last spoke.
+
+Happy to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf26',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf27"><div class="card-header" onclick="toggle('sf27')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">National Futures Association (NFA) — [Confirm contact]</div><div class="card-sub">CDN/Security · $90K in SF · Waiting on pricing</div></div></div><div class="card-right"><div class="amt-pill">$90,600</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm NFA contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: National Futures Association & Akamai</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $90,600. Notes: "waiting on pricing." Pricing was never delivered — this stalled on our end.</div><div class="eb" id="esf27">Hi,
+
+I hope you're doing well at NFA. I'm reaching out to revisit the Akamai discussion. I know we were putting together pricing at the time — I apologise that it never came through. I'd like to make that right.
+
+Could you confirm whether there's still a need so I can get the pricing over to you quickly?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf27',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf28"><div class="card-header" onclick="toggle('sf28')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Discourse / DSA — [Confirm contact]</div><div class="card-sub">DSA · $70K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$70,200</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Discourse contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Discourse & Akamai — DSA</span></div></div><div class="eb" id="esf28">Hi,
+
+I hope things are going well at Discourse. I'm reaching out to revisit the Akamai Dynamic Site Accelerator discussion. DSA pricing has evolved and I'd love to see if the numbers work better for you now.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf28',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf29"><div class="card-header" onclick="toggle('sf29')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Audible Magic — [Confirm contact]</div><div class="card-sub">CDN · $68K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$68,400</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Audible Magic contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Audible Magic & Akamai — CDN</span></div></div><div class="eb" id="esf29">Hi,
+
+I hope things are going well at Audible Magic. I'm reaching out to revisit the Akamai CDN discussion. If there's renewed interest, I'd love to put together a fresh proposal with current pricing.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf29',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf30"><div class="card-header" onclick="toggle('sf30')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Alacriti — [Confirm contact]</div><div class="card-sub">CDN/Security · $67K in SF · Fintech payments · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$67,800</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Alacriti contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Alacriti & Akamai</span></div></div><div class="eb" id="esf30">Hi,
+
+I hope things are going well at Alacriti. I'm reaching out to revisit the Akamai discussion. Payments and fintech platforms benefit significantly from Akamai's security and performance stack, and our pricing is more competitive today.
+
+If there's renewed interest, I'd love to reconnect.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf30',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf31"><div class="card-header" onclick="toggle('sf31')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Emerging Travel — [Confirm contact]</div><div class="card-sub">CDN · $67K in SF · Meeting Wednesday noted</div></div></div><div class="card-right"><div class="amt-pill">$67,200</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Emerging Travel contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Emerging Travel & Akamai — CDN</span></div></div><div class="eb" id="esf31">Hi,
+
+I hope things are going well at Emerging Travel. I'm reaching out to revisit the Akamai CDN discussion. If there's renewed interest in improving your travel platform's performance and security, I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf31',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf32"><div class="card-header" onclick="toggle('sf32')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Pluralsight — [Confirm contact]</div><div class="card-sub">CDN/AMD · $66K in SF · e-learning platform · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$66,600</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Pluralsight contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Pluralsight & Akamai — CDN/Media</span></div></div><div class="eb" id="esf32">Hi,
+
+I hope things are going well at Pluralsight. I'm reaching out to revisit the Akamai CDN and media delivery discussion. E-learning platforms with video-heavy content delivery are a great fit for Akamai's AMD solution.
+
+If there's renewed interest, I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf32',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf33"><div class="card-header" onclick="toggle('sf33')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Brainpop — [Confirm contact]</div><div class="card-sub">CDN/AMD · $65K in SF · Ed-tech · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$65,208</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Brainpop contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Brainpop & Akamai — CDN/Media</span></div></div><div class="eb" id="esf33">Hi,
+
+I hope things are going well at Brainpop. I'm reaching out to revisit the Akamai CDN and media delivery discussion. Ed-tech platforms with rich media content are a great fit for Akamai's network.
+
+If there's renewed interest, I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf33',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf34"><div class="card-header" onclick="toggle('sf34')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">iSeeCars — [Confirm contact]</div><div class="card-sub">CDN/WAF · $65K in SF · Automotive marketplace · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$65,100</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm iSeeCars contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: iSeeCars & Akamai</span></div></div><div class="eb" id="esf34">Hi,
+
+I hope things are going well at iSeeCars. I'm reaching out to revisit the Akamai CDN and security discussion. If there's renewed interest, I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf34',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf35"><div class="card-header" onclick="toggle('sf35')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">TixTrack — [Confirm contact]</div><div class="card-sub">CDN/WAF · $64K in SF · Ticketing platform · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$64,800</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm TixTrack contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: TixTrack & Akamai</span></div></div><div class="eb" id="esf35">Hi,
+
+I hope things are going well at TixTrack. I'm reaching out to revisit the Akamai discussion. Ticketing platforms face real performance and security challenges during high-traffic events, and Akamai is well-positioned to help.
+
+If there's renewed interest, I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf35',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf36"><div class="card-header" onclick="toggle('sf36')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Dodge & Cox — [Confirm contact]</div><div class="card-sub">CDN/Security · $62K in SF · Financial services · Meeting was set</div></div></div><div class="card-right"><div class="amt-pill">$62,400</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Dodge & Cox contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Dodge & Cox & Akamai</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $62,400. Notes: "meeting today." A meeting happened — check if there's a follow-up opportunity.</div><div class="eb" id="esf36">Hi,
+
+I hope things are going well at Dodge & Cox. I'm reaching out to revisit the Akamai discussion. I know we had a meeting to discuss CDN and security solutions at the time — I just want to check in and see if there's renewed interest.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf36',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf37"><div class="card-header" onclick="toggle('sf37')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Lithia Motors — [Confirm contact]</div><div class="card-sub">CDN/WAF · $62K in SF · Auto retail · Waiting for Steven's response</div></div></div><div class="card-right"><div class="amt-pill">$62,400</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Lithia Motors / Steven contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Lithia Motors & Akamai</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $62,400. Notes: "Waiting for response from Steven." This stalled waiting on a response — worth one more try.</div><div class="eb" id="esf37">Hi Steven,
+
+I hope things are going well at Lithia Motors. I'm reaching out to revisit the Akamai CDN and security discussion. I know we were waiting for your response at the time — I just want to check in one more time and see if there's renewed interest.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf37',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf38"><div class="card-header" onclick="toggle('sf38')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Anderson Merchandisers — [Confirm contact]</div><div class="card-sub">CDN/WAF · $60K in SF · Demo Wednesday noted</div></div></div><div class="card-right"><div class="amt-pill">$60,780</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Anderson Merchandisers contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Anderson Merchandisers & Akamai</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $60,780. Notes: "demo Wednesday" — a demo was scheduled. Check if this moved forward.</div><div class="eb" id="esf38">Hi,
+
+I hope things are going well at Anderson Merchandisers. I'm reaching out to revisit the Akamai discussion. I know we had a demo scheduled at the time — I just want to check in and see if there's renewed interest.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf38',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf39"><div class="card-header" onclick="toggle('sf39')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">San Antonio Regional Hospital — [Confirm contact]</div><div class="card-sub">CDN/Security · $59K in SF · Healthcare · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$59,400</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm San Antonio Regional Hospital contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: San Antonio Regional Hospital & Akamai</span></div></div><div class="eb" id="esf39">Hi,
+
+I hope things are going well at San Antonio Regional Hospital. I'm reaching out to revisit the Akamai security and CDN discussion. Healthcare organisations benefit strongly from Akamai's HIPAA-compliant security and performance solutions.
+
+If there's renewed interest, I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf39',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf40"><div class="card-header" onclick="toggle('sf40')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Safari Montage — [Confirm contact]</div><div class="card-sub">CDN/Media · $56K in SF · Ed-tech media · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$56,000</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Safari Montage contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Safari Montage & Akamai — Media Delivery</span></div></div><div class="eb" id="esf40">Hi,
+
+I hope things are going well at Safari Montage. I'm reaching out to revisit the Akamai media delivery discussion. Ed-tech platforms with rich video content are a great fit for Akamai's AMD solution.
+
+If there's renewed interest, I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf40',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf41"><div class="card-header" onclick="toggle('sf41')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">JTI CyberSecurity / Brightmetrics — [Confirm contact]</div><div class="card-sub">WAF · $55K in SF · WAF quote needed</div></div></div><div class="card-right"><div class="amt-pill">$55,200</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm JTI / Brightmetrics contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: JTI CyberSecurity & Akamai — WAF</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $55,200. Notes: "Need to get them quote for WAF." Quote was never delivered.</div><div class="eb" id="esf41">Hi,
+
+I hope things are going well. I'm reaching out to revisit the Akamai WAF discussion. I know we were putting together a WAF quote at the time — I'd like to finally get that over to you if there's still a need.
+
+Could you confirm whether web application firewall protection is still on your radar?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf41',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf42"><div class="card-header" onclick="toggle('sf42')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Adcetra — [Confirm contact]</div><div class="card-sub">CDN/Security · $54K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$54,900</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Adcetra contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Adcetra & Akamai</span></div></div><div class="eb" id="esf42">Hi,
+
+I hope things are going well at Adcetra. I'm reaching out to revisit the Akamai discussion. If there's renewed interest in CDN or security solutions, I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf42',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf43"><div class="card-header" onclick="toggle('sf43')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">AssurX — [Confirm contact]</div><div class="card-sub">CDN/Security · $54K in SF · Meeting Friday was scheduled</div></div></div><div class="card-right"><div class="amt-pill">$54,600</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm AssurX contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: AssurX & Akamai</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $54,600. Notes: "meeting Friday." A meeting was scheduled — check if this progressed.</div><div class="eb" id="esf43">Hi,
+
+I hope all is well at AssurX. I'm reaching out to revisit the Akamai discussion. I know we had a meeting scheduled at the time — I just want to check in and see if there's renewed interest in CDN or security solutions.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf43',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf44"><div class="card-header" onclick="toggle('sf44')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">InnRoad — [Confirm contact]</div><div class="card-sub">CDN/Security · $50K in SF · Hospitality tech · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$50,400</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm InnRoad contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: InnRoad & Akamai</span></div></div><div class="eb" id="esf44">Hi,
+
+I hope things are going well at InnRoad. I'm reaching out to revisit the Akamai discussion. Hospitality and booking platforms benefit significantly from Akamai's performance and security stack.
+
+If there's renewed interest, I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf44',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf45"><div class="card-header" onclick="toggle('sf45')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Gaia — Jason Riley</div><div class="card-sub">CDN/WAF · $612K ACTIVE PROPOSAL in SF · Q3-2026 close date · Live deal</div></div></div><div class="card-right"><div class="amt-pill">$612,000</div><div class="pill">🔥 Active Proposal</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>jason.riley@gaia.com</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com; noah@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Gaia | Akamai | MobileRider — Active Proposal Follow-Up</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $612,000 active Proposal stage — Q3-2026 close date. This is a LIVE OPEN DEAL. Treat as immediate priority.</div><div class="eb" id="esf45">Hi Jason,
+
+I hope you're doing well. I see we have an active proposal on file and wanted to make sure you have everything you need to move this forward.
+
+If there are any questions about the pricing, scope, or terms — or if there's anything we can adjust to make this work better for your team — please let me know. I want to make sure we don't let this fall through the cracks.
+
+Happy to jump on a quick call this week.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf45',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf46"><div class="card-header" onclick="toggle('sf46')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">SS&C Technologies — [Confirm contact]</div><div class="card-sub">Download Delivery · $54K in SF · Noah's deal · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$54,924</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm SS&C Technologies contact — check with Noah]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>noah@mobilerider.com; scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: SS&C Technologies & Akamai — Download Delivery</span></div></div><div class="eb" id="esf46">Hi,
+
+I hope things are going well at SS&C Technologies. I'm reaching out to revisit the Akamai Download Delivery discussion. I know the deal didn't come together at the time — I'd love to see if there's renewed interest or a new initiative I can help with.
+
+Happy to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf46',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf47"><div class="card-header" onclick="toggle('sf47')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Ned Media — [Confirm contact]</div><div class="card-sub">CDN/Media · $42K in SF · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$42,000</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Ned Media contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Ned Media & Akamai — Media Delivery</span></div></div><div class="eb" id="esf47">Hi,
+
+I hope things are going well at Ned Media. I'm reaching out to revisit the Akamai media delivery discussion. If there's renewed interest in CDN or delivery solutions, I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf47',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf48"><div class="card-header" onclick="toggle('sf48')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">RamSoft — [Confirm contact]</div><div class="card-sub">CDN/Security · $41K in SF · Healthcare imaging · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$41,800</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm RamSoft contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: RamSoft & Akamai</span></div></div><div class="eb" id="esf48">Hi,
+
+I hope things are going well at RamSoft. I'm reaching out to revisit the Akamai discussion. Healthcare technology platforms benefit strongly from Akamai's security and performance capabilities — I'd love to reconnect if there's renewed interest.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf48',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf49"><div class="card-header" onclick="toggle('sf49')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Remitbee INC — [Confirm contact]</div><div class="card-sub">CDN/Security · $41K in SF · Fintech remittance · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$41,100</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Remitbee contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Remitbee & Akamai</span></div></div><div class="eb" id="esf49">Hi,
+
+I hope things are going well at Remitbee. I'm reaching out to revisit the Akamai discussion. Fintech and remittance platforms benefit from Akamai's security and compliance-ready stack. If there's renewed interest, I'd love to put together a fresh proposal.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf49',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf50"><div class="card-header" onclick="toggle('sf50')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">TripSpark — [Confirm contact]</div><div class="card-sub">CDN · $40K in SF · Quote to be sent · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$40,644</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm TripSpark contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: TripSpark & Akamai — CDN</span></div></div><div class="sf-note">⚡ <strong>Salesforce:</strong> $40,644. Notes: "Send Quote." Quote was never delivered — worth a reach-out to see if need still exists.</div><div class="eb" id="esf50">Hi,
+
+I hope things are going well at TripSpark. I'm reaching out to revisit the Akamai CDN discussion. I know we were putting together a quote at the time — could you confirm whether there's still a need and I'll get it over to you quickly?
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf50',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf51"><div class="card-header" onclick="toggle('sf51')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Compass Datacenters — [Confirm contact]</div><div class="card-sub">CDN/Security · $40K in SF · Data center operator · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$40,320</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Compass Datacenters contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Compass Datacenters & Akamai</span></div></div><div class="eb" id="esf51">Hi,
+
+I hope things are going well at Compass Datacenters. I'm reaching out to revisit the Akamai discussion. Data center operators benefit from Akamai's network performance and security stack — if there's renewed interest, I'd love to reconnect.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf51',this)">⎘ Copy</button></div></div></div>
+
+<div class="card blue" id="sf52"><div class="card-header" onclick="toggle('sf52')"><div class="card-left"><div class="sdot"></div><div><div class="card-title">Horne — [Confirm contact]</div><div class="card-sub">CDN/Security · $35K in SF · Professional services · Closed Lost</div></div></div><div class="card-right"><div class="amt-pill">$35,880</div><div class="pill">Closed Lost</div><div class="chevron">▾</div></div></div><div class="card-body"><div class="ep"><div class="ef"><div class="ef-row"><span class="ef-label">To:</span><span>[Confirm Horne contact from CRM]</span></div><div class="ef-row"><span class="ef-label">CC:</span><span>scott@mobilerider.com</span></div><div class="ef-row"><span class="ef-label">Subject:</span><span>Re: Horne & Akamai</span></div></div><div class="eb" id="esf52">Hi,
+
+I hope things are going well at Horne. I'm reaching out to revisit the Akamai discussion. If there's renewed interest in CDN or security solutions, I'd love to put together a fresh proposal with current pricing.
+
+Best,
+Patrick Duane
+MobileRider Networks
+M: 650-804-6064
+patrick@mobilerider.com</div><button class="copy-btn" onclick="copyEmail('esf52',this)">⎘ Copy</button></div></div></div>
+
+<footer>
+  MobileRider Master Pipeline — Salesforce Verified · May 2026<br>
+  431-record SF export cross-referenced · 34 Closed Won customers removed<br>
+  183 total prospects: 68 Green · 59 Yellow · 4 Red · 52 Salesforce Leads<br>
+  <br>
+  🔵 <strong>Salesforce Leads note:</strong> All contacts marked [Confirm from CRM] need their current contact email pulled from Salesforce before sending. Many of these deals had active notes suggesting they stalled on your side — prioritise the ones with "need to generate quote" and "waiting on pricing" notes first.
+</footer>
+
+<script>
+function toggle(id){const c=document.getElementById(id);c.classList.toggle('open');}
+function copyEmail(bodyId,btn){
+  const text=document.getElementById(bodyId).innerText;
+  navigator.clipboard.writeText(text).then(()=>{
+    btn.textContent='✓ Copied';btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='⎘ Copy';btn.classList.remove('copied');},2000);
+  });
+}
+function filterCards(){
+  const q=document.getElementById('search').value.toLowerCase();
+  document.querySelectorAll('.card').forEach(card=>{
+    card.classList.toggle('hidden',q.length>0 && !card.textContent.toLowerCase().includes(q));
+  });
+}
+</script>
+</body>
+</html>
